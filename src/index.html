@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:" />
+  <title>꼬마 작가</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="titlebar">
+      <div class="title"><span class="logo">꼬마 작가</span><span id="rank" class="rank">습작생</span></div>
+      <div class="tb-buttons">
+        <span id="cloud-dot" class="cloud-dot hidden">
+          <svg viewBox="0 0 14 10" width="14" height="10" shape-rendering="crispEdges"><path fill="currentColor" d="M5 1h4v1h1v1h1v1h2v1h1v3h-1v1H1V8H0V5h1V4h2V3h1V2h1z"/></svg>
+        </span>
+        <button id="btn-mail" class="tb" title="메시지"><span class="env"></span><span id="mail-count" class="badge hidden">0</span></button>
+        <button id="btn-expand" class="tb" title="메뉴 펼치기">▼</button>
+        <button id="btn-min" class="tb" title="최소화">_</button>
+        <button id="btn-close" class="tb" title="종료">×</button>
+      </div>
+    </header>
+
+    <section id="stage">
+      <canvas id="scene" width="180" height="100"></canvas>
+      <button id="btn-gear" class="gear" title="설정">
+        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
+          <path fill="#2b1d16" fill-rule="evenodd" d="M7 1h2v2h1.2l1-1 1.4 1.4-1 1V5.6H13V7h2v2h-2v1.4h-1.4l1 1-1.4 1.4-1-1V13H9v2H7v-2H5.8l-1 1-1.4-1.4 1-1V10.4H3V9H1V7h2V5.6h1.4l-1-1 1.4-1.4 1 1H7zM8 5.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z"/>
+        </svg>
+      </button>
+      <div id="bubble" class="bubble hidden"></div>
+      <div id="popup" class="popup hidden"></div>
+      <div id="cloud-strip" class="cloud-strip hidden"><span></span><button>여기서 이어 하기</button></div>
+      <div id="hook-warning" class="hook-warning hidden">키보드 감지를 시작하지 못했어요. 앱을 다시 실행해 주세요.</div>
+    </section>
+
+    <section id="status">
+      <div class="row">
+        <span id="proj-title" class="proj-title">원고 없음</span>
+        <span id="proj-count" class="proj-count"></span>
+      </div>
+      <div id="manuscript" class="manuscript"></div>
+      <div class="row small">
+        <span class="mot-wrap">의욕 <span class="mot-bar"><span id="mot-fill"></span></span> <span id="mot-text"></span></span>
+        <span id="money" class="money">0원</span>
+        <span id="fame" class="fame">명성 0</span>
+      </div>
+      <div id="pomo" class="pomo idle">
+        <button id="pomo-btn" class="pomo-btn">집중 시작</button>
+        <span id="pomo-label" class="pomo-label"></span>
+        <span id="pomo-time" class="pomo-time"></span>
+      </div>
+    </section>
+
+    <section id="start-screen">
+      <div class="loading">
+        <div class="start-title">꼬마 작가</div>
+        <canvas id="loading-scene" width="180" height="100"></canvas>
+        <div id="loading-bar" class="loading-bar"></div>
+        <div id="loading-sub" class="start-sub">원고지를 펼치는 중...</div>
+      </div>
+      <div class="gate hidden"></div>
+      <div class="start hidden">
+        <div class="start-title">꼬마 작가</div>
+        <div class="start-sub">로그인하면 다른 컴퓨터에서도 이어서 쓸 수 있어요.</div>
+        <form class="start-form">
+          <input type="email" placeholder="이메일" autocomplete="off" />
+          <input type="password" placeholder="비밀번호 (6자 이상)" autocomplete="off" />
+          <button type="submit" class="btn">로그인</button>
+          <button type="button" class="btn light signup">처음이면 가입</button>
+        </form>
+        <div class="start-msg hidden"></div>
+        <!-- 나중에 구글, 카카오 로그인 버튼이 들어갈 자리 -->
+        <div id="social-login" class="social hidden"></div>
+        <button type="button" class="guest">로그인 없이 하기</button>
+        <div class="start-note">로그인 없이 하면 이 컴퓨터에만 저장돼요. 나중에 설정에서 로그인할 수 있어요.</div>
+      </div>
+    </section>
+
+    <section id="settings-sheet" class="hidden">
+      <div class="sheet-head"><b>설정</b><button id="btn-settings-close" class="sheet-close" title="닫기">×</button></div>
+      <div id="settings-body"></div>
+    </section>
+
+    <section id="panel" class="hidden">
+      <nav id="tabs">
+        <button data-tab="projects" class="active">원고</button>
+        <button data-tab="skills">실력</button>
+        <button data-tab="shop">상점</button>
+        <button data-tab="records">기록</button>
+      </nav>
+      <div id="tab-body"></div>
+    </section>
+  </div>
+  <script src="data.js"></script>
+  <script src="sprites.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

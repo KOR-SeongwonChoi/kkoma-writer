@@ -1,0 +1,22 @@
+{
+  "name": "kkoma-writer",
+  "version": "1.3.0",
+  "description": "한글 타자로 키우는 데스크톱 친구",
+  "main": "main.js",
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "koffi": "^3.3.8",
+    "uiohook-napi": "^1.5.5"
+  },
+  "productName": "꼬마 작가",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/cloud.test.js"
+  },
+  "devDependencies": {
+    "electron": "^37.10.3"
+  }
+}
