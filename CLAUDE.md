@@ -22,6 +22,7 @@
   - 맞추는 중(connecting)에 친 글자는 모아 뒀다가 끝나면 넣는다
 - 아직 안 한 것: v1.3.0 태그로 첫 릴리스, 설치 파일로 설치 후 자동 업데이트 확인(v1.3.1), 두 기기 실제 동기화, 프로그램별 글자 수 확인(사용자가 나중으로 미룸), 포모도로 알림 확인
 - npm audit: 앱에 들어가는 패키지는 0건. 남은 경고는 electron-builder 쪽 개발 도구뿐
+- 릴리스: v1.3.0, v1.3.1. electron-builder의 GitHub 올리기가 같은 태그로 릴리스를 두 개씩 만들어서, blockmap만 든 중복을 지웠다 (그래서 두 버전에는 blockmap이 없다). 지금 워크플로는 빌드만 electron-builder로 하고 올리기는 `gh release create`로 한다 (다음 릴리스에서 처음 쓰임)
 - 시작 화면은 사용자가 직접 만들었다 (game.js의 startPhase: loading -> start 또는 gate -> game)
 
 ## 1. 프로젝트 개요

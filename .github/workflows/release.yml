@@ -14,9 +14,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -36,7 +36,20 @@ jobs:
       - run: node tests/counting.test.js
       - run: node tests/cloud.test.js
 
-      - name: 설치 파일 만들고 릴리스에 올리기
-        run: npx electron-builder --win --publish always
+      # electron-builder의 GitHub 올리기는 같은 태그로 릴리스를 두 개 만든 적이 있어서 (v1.3.0, v1.3.1)
+      # 빌드만 하고, 올리기는 gh로 한 번에 한다
+      - name: 설치 파일 만들기
+        run: npx electron-builder --win --publish never
+
+      - name: 릴리스에 올리기
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/KkomaWriter-Setup-$v.exe" \
+            "dist/KkomaWriter-Setup-$v.exe.blockmap" \
+            "dist/latest.yml" \
+            --title "$v" --notes "꼬마 작가 $GITHUB_REF_NAME"
