@@ -26,4 +26,7 @@ contextBridge.exposeInMainWorld('desk', {
   onCloudStatus: on('cloud-status'),
   onCloudLoad: on('cloud-load'),
   onCloudPrompt: on('cloud-prompt'),
+  // 자동 업데이트
+  onUpdateReady: on('update-ready'),
+  installUpdate: () => ipcRenderer.send('install-update'),
 });

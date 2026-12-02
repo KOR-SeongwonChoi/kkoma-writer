@@ -4,19 +4,49 @@
   "description": "한글 타자로 키우는 데스크톱 친구",
   "main": "main.js",
   "keywords": [],
-  "author": "",
+  "author": "KOR-SeongwonChoi",
   "license": "UNLICENSED",
-  "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
-    "koffi": "^3.3.8",
-    "uiohook-napi": "^1.5.5"
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KOR-SeongwonChoi/kkoma-writer.git"
   },
   "productName": "꼬마 작가",
   "scripts": {
     "start": "electron .",
-    "test": "node tests/cloud.test.js"
+    "test": "node tests/counting.test.js && node tests/cloud.test.js",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.3.8",
+    "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
-    "electron": "^37.10.3"
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.kkoma.writer",
+    "productName": "꼬마 작가",
+    "executableName": "KkomaWriter",
+    "asar": false,
+    "npmRebuild": false,
+    "files": ["main.js", "preload.js", "package.json", "src/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "KkomaWriter-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "꼬마 작가",
+      "uninstallDisplayName": "꼬마 작가",
+      "artifactName": "KkomaWriter-Setup-${version}.${ext}"
+    },
+    "publish": [{ "provider": "github", "owner": "KOR-SeongwonChoi", "repo": "kkoma-writer", "releaseType": "release" }]
   }
 }

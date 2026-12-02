@@ -370,10 +370,8 @@ ipcMain.on('cloud-sync-now', () => cloud.syncNow());
 
 // 끌 때: 남은 진행을 저장하고 사용권을 반납한 뒤 (최대 4초) 종료
 let quitState = 'running';
-app.on('before-quit', (e) => {
-  if (quitState === 'done') return;
-  e.preventDefault();
-  if (quitState === 'closing') return;
+function shutdown(finish) {
+  if (quitState !== 'running') return;
   quitState = 'closing';
   const limit = new Promise((r) => setTimeout(r, 4000));
   const work = (async () => {
@@ -382,8 +380,37 @@ app.on('before-quit', (e) => {
   })().catch(() => {});
   Promise.race([work, limit]).then(() => {
     quitState = 'done';
-    app.quit();
+    finish();
   });
+}
+app.on('before-quit', (e) => {
+  if (quitState === 'done') return;
+  e.preventDefault();
+  shutdown(() => app.quit());
+});
+
+// ---------- 자동 업데이트 (설치한 앱에서만) ----------
+// GitHub 릴리스에서 새 버전을 받아 두고, 다시 시작할 때 설치한다
+let updater = null;
+function startUpdater() {
+  if (!app.isPackaged) return;
+  try {
+    ({ autoUpdater: updater } = require('electron-updater'));
+  } catch (e) {
+    console.error('업데이트 모듈을 불러오지 못했습니다', e);
+    return;
+  }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('update-downloaded', (info) => toRenderer('update-ready', { version: info.version }));
+  updater.on('error', (e) => console.error('업데이트 확인 실패', e && e.message));
+  const check = () => updater.checkForUpdates().catch(() => {});
+  win.webContents.once('did-finish-load', () => setTimeout(check, 10 * 1000));
+  setInterval(check, 6 * 60 * 60 * 1000);
+}
+ipcMain.on('install-update', () => {
+  if (!updater) return;
+  shutdown(() => updater.quitAndInstall(true, true));
 });
 
 // ---------- 시작 ----------
@@ -406,6 +433,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     const ok = startHook();
     if (!ok) win.webContents.once('did-finish-load', () => win.webContents.send('hook-failed'));
+    startUpdater();
   });
   app.on('window-all-closed', () => app.quit());
 }

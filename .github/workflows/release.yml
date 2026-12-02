@@ -1,0 +1,42 @@
+# v로 시작하는 태그(v1.3.0 등)를 push하면 Windows 설치 파일을 만들어 GitHub 릴리스에 올린다.
+# 배포 방법: package.json의 version을 올려 커밋하고, 같은 이름의 태그를 push한다.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 태그와 package.json 버전 확인
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          want="v$(node -p "require('./package.json').version")"
+          if [ "$want" != "$GITHUB_REF_NAME" ]; then
+            echo "태그 $GITHUB_REF_NAME 와 package.json 버전 $want 이 달라요"
+            exit 1
+          fi
+
+      - run: node tests/counting.test.js
+      - run: node tests/cloud.test.js
+
+      - name: 설치 파일 만들고 릴리스에 올리기
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

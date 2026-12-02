@@ -25,6 +25,8 @@ const api = window.desk || {
   onCloudStatus: () => {},
   onCloudLoad: () => {},
   onCloudPrompt: () => {},
+  onUpdateReady: () => {},
+  installUpdate: () => {},
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1244,6 +1246,24 @@ function startCheck(timedOut = false) {
 function enterGame() {
   startPhase = 'game';
   $('start-screen').classList.add('hidden');
+  if (pendingUpdate) showUpdate(pendingUpdate);
+}
+
+// ---------- 자동 업데이트 ----------
+let pendingUpdate = null;
+function showUpdate(version) {
+  pendingUpdate = null;
+  showPopup(`<h3>새 버전이 준비됐어요</h3><div class="body">꼬마 작가 v${esc(version)}을 받아 뒀어요.<br><br>지금 다시 시작하면 바로 설치돼요. 나중에를 고르면 앱을 끌 때 설치돼요.</div>`, {
+    buttons: [
+      { label: '나중에', light: true },
+      { label: '지금 다시 시작', onClick: () => api.installUpdate() },
+    ],
+  });
+}
+function onUpdateReady({ version }) {
+  // 시작 화면에서는 게임에 들어간 뒤에 알린다
+  if (startPhase === 'game') showUpdate(version);
+  else pendingUpdate = version;
 }
 function showGate(p) {
   startPhase = 'gate';
@@ -1559,6 +1579,7 @@ async function init() {
 
   api.onTyped(onTyped);
   api.onHookFailed(() => $('hook-warning').classList.remove('hidden'));
+  api.onUpdateReady(onUpdateReady);
 
   checkProgression();
   applySoundSettings();
