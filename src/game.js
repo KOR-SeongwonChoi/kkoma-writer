@@ -221,7 +221,7 @@ function applySoundSettings() {
   Sound.setKkomaTyping(S.kkomaTyping, () => {
     const now = Date.now();
     const anim = currentAnim(now);
-    return anim !== 'sleep' && anim !== 'away' && S.pomo.state !== 'break' && (focusing() || now - lastActivity < 3 * MIN);
+    return !isAsleep(anim) && !['away', 'window', 'phone'].includes(anim) && S.pomo.state !== 'break' && (focusing() || now - lastActivity < 3 * MIN);
   });
 }
 
@@ -1438,12 +1438,38 @@ function currentAnim(now) {
   if (celebrateUntil > now) return 'celebrate';
   if (stretchUntil > now) return 'stretch';
   if (S.pomo.state === 'break' && now - lastActivity > 1500) return 'tea';
-  if (S.pomo.state !== 'focus' && now - lastActivity > SLEEP_AFTER) return 'sleep';
+  // 오래 안 치면 잔다. 자취방이면 침대로 간다
+  if (S.pomo.state !== 'focus' && now - lastActivity > SLEEP_AFTER) return S.place === 'room' ? 'bed' : 'sleep';
   if (S.pomo.state === 'focus' && S.pomo.pausedAt) return 'sleep';
   if (S.motivation < 20) return 'phone';
   if (now - lastActivity < 1200) return typingRate(now) >= 3 ? 'fast' : 'write';
-  return 'think';
+  // 잠깐 멈추면 생각하고, 더 쉬면 휴대폰을 보거나 창밖을 본다 (집중 중에는 자리를 지킨다)
+  if (S.pomo.state === 'focus' || now - lastActivity < IDLE_WANDER) return 'think';
+  return idleActivity(now);
 }
+const IDLE_WANDER = 15 * 1000; // 이만큼 안 치면 딴짓을 시작한다
+const IDLE_SLOT = 25 * 1000; // 딴짓을 바꾸는 간격
+const IDLE_CHOICES = ['window', 'phone', 'think', 'window', 'phone'];
+function idleHash(a, b) {
+  let x = (Math.imul(a | 0, 2654435761) ^ Math.imul(b + 1, 40503)) >>> 0;
+  x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0;
+  return (x ^ (x >>> 13)) >>> 0;
+}
+function idleActivity(now) {
+  // 쉬기 시작한 시각과 몇 번째 간격인지로 고른다 (화면을 다시 그려도 같은 동작이 이어지게)
+  const seed = Math.floor(lastActivity / 1000);
+  const slot = Math.floor((now - lastActivity - IDLE_WANDER) / IDLE_SLOT);
+  let prev = null;
+  let pick = 'think';
+  for (let i = 0; i <= slot; i++) {
+    let j = idleHash(seed, i) % IDLE_CHOICES.length;
+    // 같은 동작이 연달아 나오면 다른 것으로
+    while (IDLE_CHOICES[j] === prev) j = (j + 1) % IDLE_CHOICES.length;
+    pick = prev = IDLE_CHOICES[j];
+  }
+  return pick;
+}
+const isAsleep = (anim) => anim === 'sleep' || anim === 'bed';
 
 let lastTick = Date.now();
 let lastWalkState = false;
@@ -1459,7 +1485,7 @@ function tick() {
 
   const held = onHold();
   // 졸면 의욕이 천천히 회복된다 (1분에 4)
-  if (anim === 'sleep') {
+  if (isAsleep(anim)) {
     wasSleeping = true;
     if (!held && S.motivation < 100) {
       S.motivation = Math.min(100, S.motivation + (dt / 60000) * 4);
@@ -1499,8 +1525,10 @@ function tick() {
   const ctx = $('scene').getContext('2d');
   drawScene(ctx, { place: S.place, outfit: S.outfit, anim, t: animT, hour: new Date().getHours() });
 
-  // 말풍선
+  // 말풍선 (꼬마 작가가 자리를 떠나 있으면 그 머리 위로 옮긴다)
   const b = $('bubble');
+  const spot = anim === 'bed' ? ['4px', '28px'] : anim === 'window' ? ['58px', '20px'] : ['', ''];
+  if (b.style.left !== spot[0]) [b.style.left, b.style.top] = spot;
   if (anim === 'away') {
     b.textContent = '산책 다녀올게!';
     b.classList.remove('hidden');
@@ -1513,11 +1541,11 @@ function tick() {
     } else if (quietNow && $('popup').classList.contains('hidden')) {
       maybeReactToApp(now);
       const cfg = CHATTY[S.chatty] || CHATTY.normal;
-      if (bubbleUntil < now && cfg.idle && now > nextIdleLineAt && anim !== 'sleep') {
-        const pool = !S.project ? LINES.noProject : anim === 'phone' ? LINES.low : now - lastActivity < 30000 ? LINES.writing : LINES.idle;
+      if (bubbleUntil < now && cfg.idle && now > nextIdleLineAt && !isAsleep(anim)) {
+        const pool = !S.project ? LINES.noProject : S.motivation < 20 ? LINES.low : now - lastActivity < 30000 ? LINES.writing : LINES.idle;
         showBubble(pick(pool), 4000);
         nextIdleLineAt = now + cfg.idle[0] + Math.random() * (cfg.idle[1] - cfg.idle[0]);
-      } else if (anim === 'sleep' && bubbleUntil < now) {
+      } else if (isAsleep(anim) && bubbleUntil < now) {
         b.textContent = 'z'.repeat(1 + (Math.floor(animT / 6) % 3));
         b.classList.remove('hidden');
       }
@@ -1582,7 +1610,7 @@ async function init() {
   $('stage').addEventListener('click', (e) => {
     if (e.target.closest('.popup') || e.target.closest('#btn-gear')) return;
     const anim = currentAnim(Date.now());
-    if (anim === 'sleep') {
+    if (isAsleep(anim)) {
       lastActivity = Date.now();
       wasSleeping = false;
       showBubble(pick(LINES.wake), 2500);

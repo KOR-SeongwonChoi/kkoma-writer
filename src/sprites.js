@@ -33,6 +33,19 @@ const BODY = [
 ];
 const HEAD_ROWS = 10; // 0~9행이 머리
 
+// 서 있는 모습: 머리와 윗몸은 앉은 모습과 같고 다리만 곧게 편다
+const STAND = [
+  ...BODY.slice(0, 18),
+  '....kppppppk....',
+  '....kppppppk....',
+  '....kppkkppk....',
+  '....kppk.kpk....',
+  '....kppk.kpk....',
+  '....kppk.kpk....',
+  '....kppk.kpk....',
+  '...kkkkk.kkkk...',
+];
+
 const BASE = {
   k: '#2b1d16',
   h: '#3b2a22',
@@ -63,6 +76,7 @@ function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
+const pxRaw = px;
 
 function skyColor(hour) {
   if (hour >= 6 && hour < 17) return { sky: '#9ccfe8', night: false };
@@ -227,7 +241,7 @@ function drawDesk(ctx, state, t) {
   // 노트북
   px(ctx, 80, 60, 16, 1, '#5d6268');
   px(ctx, 80, 59, 14, 1, '#9aa1a8');
-  const glow = state === 'sleep' || state === 'away' ? '#7f8a96' : '#cfe8ff';
+  const glow = state === 'sleep' || state === 'away' || state === 'bed' ? '#7f8a96' : '#cfe8ff';
   for (let i = 0; i < 12; i++) {
     const sx = 93 + Math.floor(i / 4);
     px(ctx, sx, 48 + i, 3, 1, glow);
@@ -262,25 +276,67 @@ function drawChair(ctx) {
   px(ctx, 72, 68, 2, 5, '#5c3a22');
 }
 
-function drawSprite(ctx, rows, ox, oy, pal, fromRow = 0, toRow = rows.length, shiftX = 0, shiftY = 0, eyesClosed = false) {
+// flip 이면 좌우를 뒤집어 왼쪽을 본다
+function drawSprite(ctx, rows, ox, oy, pal, fromRow = 0, toRow = rows.length, shiftX = 0, shiftY = 0, eyesClosed = false, flip = false) {
+  const col = (c, len) => (flip ? len - 1 - c : c);
   for (let r = fromRow; r < toRow; r++) {
     const row = rows[r];
     for (let c = 0; c < row.length; c++) {
       let ch = row[c];
       if (ch === '.') continue;
       if (eyesClosed && ch === 'e') ch = 's';
-      px(ctx, ox + c + shiftX, oy + r + shiftY, 1, 1, pal[ch] || '#ff00ff');
+      px(ctx, ox + col(c, row.length) + shiftX, oy + r + shiftY, 1, 1, pal[ch] || '#ff00ff');
     }
   }
   if (eyesClosed) {
     // 감은 눈
     const ey = rows.findIndex((r) => r.includes('e'));
-    const ex = rows[ey].indexOf('e');
-    px(ctx, ox + ex - 1 + shiftX, oy + ey + shiftY, 2, 1, pal.k);
+    const ex = col(rows[ey].indexOf('e'), rows[ey].length);
+    px(ctx, ox + (flip ? ex : ex - 1) + shiftX, oy + ey + shiftY, 2, 1, pal.k);
   }
 }
 
-function drawOutfitExtra(ctx, outfit, ox, oy, hx = 0, hy = 0) {
+// 침대에 누워 자는 모습 (자취방)
+function drawBedSleep(ctx, s, pal) {
+  const t = s.t;
+  const breathe = Math.floor(t / 8) % 2;
+  // 베개
+  px(ctx, 1, 52, 13, 5, '#f3efe6');
+  px(ctx, 1, 56, 13, 1, '#d9d2c4');
+  // 머리 (눈 감고 베개에)
+  drawSprite(ctx, BODY, -1, 43, pal, 0, HEAD_ROWS, 0, 0, true);
+  // 몸은 이불 속이라 머리에 쓰는 것만 보인다
+  if (s.outfit === 'beret' || s.outfit === 'headband') drawOutfitExtra(ctx, s.outfit, -1, 43);
+  // 이불 덮은 몸
+  px(ctx, 11, 53 - breathe, 21, 6 + breathe, '#c96f5a');
+  px(ctx, 11, 53 - breathe, 21, 1, '#a9533f');
+  px(ctx, 13, 55 - breathe, 17, 1, '#d9775f');
+  px(ctx, 30, 55, 3, 4, '#c96f5a');
+}
+
+// 창가에 서서 밖을 보는 모습
+function drawWindowGaze(ctx, s, pal) {
+  const t = s.t;
+  const ox = 44, oy = 48;
+  drawSprite(ctx, STAND, ox, oy, pal, 0, STAND.length, 0, 0, false, true);
+  drawOutfitExtra(ctx, s.outfit, ox, oy, 0, 0, true);
+  // 눈은 위로 올려 창밖을 본다 (가끔 깜빡)
+  const ey = STAND.findIndex((r) => r.includes('e'));
+  const ex = ox + 15 - STAND[ey].indexOf('e');
+  px(ctx, ex, oy + ey, 1, 1, pal.s);
+  px(ctx, ex, oy + ey - 1, 1, 1, t % 41 === 0 ? pal.s : pal.e);
+  // 뒷짐 진 팔
+  px(ctx, ox + 9, oy + 12, 2, 4, pal.c);
+  px(ctx, ox + 10, oy + 16, 2, 1, pal.s);
+}
+
+function drawOutfitExtra(ctx0, outfit, ox, oy, hx = 0, hy = 0, flip = false) {
+  // flip 이면 16칸 너비 기준으로 좌우를 뒤집어 그린다
+  const ctx = ctx0;
+  const px = (c, x, y, w, h, color) => {
+    const fx = flip ? ox + 16 - (x - ox) - w : x;
+    pxRaw(c, fx, y, w, h, color);
+  };
   const k = '#2b1d16';
   if (outfit === 'hoodie') {
     // 등 뒤 후드
@@ -314,6 +370,8 @@ function drawCharacter(ctx, s) {
   const t = s.t;
 
   if (st === 'away') return;
+  if (st === 'bed') return drawBedSleep(ctx, s, pal);
+  if (st === 'window') return drawWindowGaze(ctx, s, pal);
 
   if (st === 'sleep') {
     drawSprite(ctx, BODY, ox, oy, pal, HEAD_ROWS, BODY.length);
