@@ -34,7 +34,7 @@
 | `src/sound.js` | 효과음, BGM(카페, 빗소리), 꼬마 작가 타자 소리 |
 | `src/game.js` | 렌더러의 게임 로직과 화면 전부 (시작 화면, 클라우드 화면 포함) |
 | `src/index.html`, `src/style.css` | 화면 |
-| `tests/counting.test.js`, `tests/cloud.test.js` | 테스트 (10장) |
+| `tests/counting.test.js`, `tests/messages.test.js`, `tests/cloud.test.js` | 테스트 (10장) |
 | `.github/workflows/release.yml` | 릴리스 자동 배포 (9장) |
 
 ## 3. 글자 세기 규칙 (사용자와 확정한 것)
@@ -60,7 +60,7 @@
 - **장소 6곳**: 자취방, 카페, 도서관 열람실, 한옥 서재, 바닷가 작업실, 옥상 작업실(도장 30개로 열림, 집중 보너스 1.3배)
 - **옷 6벌**: 후드티, 니트 조끼, 베레모, 생활한복, 트렌치코트, 집중 머리띠(도장 10개). 꾸미기용
 - **칭호 8단계**: 습작생부터 국민 작가까지 (명성 기준)
-- **메시지 8개**: 엄마, 친구 지훈, 독자, 출판사 편집자. 조건 달성 시 도착
+- **메시지 28개**: 엄마, 친구 지훈, 친구 다은, 친구 민호, 글쓰기 모임 선배, 독자 쪽지, 출판사 편집자. 조건은 게임 진행(원고 완성 수, 공모전, 실력, 장소와 옷 구매, 명성)과 시간과 날(새벽, 주말, 7일 넘게 쉬다 돌아온 날, 함께한 지 30일과 100일, 크리스마스, 새해 첫날). 한 번에 하나씩만 오고, 조건을 여럿 넘겼으면 1분마다 하나씩 온다. 시작 화면에서는 받지 않는다
 - 원고 완성 후 같은 원고가 자동으로 다시 시작. 원고를 바꾸면 진행이 사라짐(5% 넘으면 두 번 눌러 확인)
 - 앱이 꺼진 동안은 진행 없음
 
@@ -173,12 +173,12 @@ grant select, insert, update on public.saves to authenticated;
 
 ## 9. 배포와 자동 업데이트
 
-- `npm start`: 개발 실행. `npm test`: 테스트 두 개. `npm run dist`: 로컬에서 설치 파일 만들기 (`dist/`)
+- `npm start`: 개발 실행. `npm test`: 테스트 세 개. `npm run dist`: 로컬에서 설치 파일 만들기 (`dist/`)
 - 설치 파일: electron-builder, NSIS 한 번 클릭 설치, x64, 사용자 폴더(`%LOCALAPPDATA%\Programs\kkoma-writer`)에 설치. 이름 `KkomaWriter-Setup-버전.exe`. 서명하지 않아 SmartScreen 경고가 뜬다
 - `asar`는 껐다 (koffi와 uiohook의 .node 파일 로딩을 단순하게). `npmRebuild`도 끔. productName이 같아서 예전 저장이 이어진다
 - `build/icon.png`: `src/icon.png`(64x64)를 256x256으로 nearest 확대
 - **배포 방법**: package.json의 version을 올려 커밋하고 push, 같은 이름의 태그(예: v1.3.2)를 push
-- GitHub Actions(`.github/workflows/release.yml`): `v*` 태그 push 또는 수동 실행. windows-latest, Node 22 -> `npm ci` -> 태그와 package.json 버전이 같은지 확인 -> 테스트 두 개 -> `electron-builder --publish never`로 빌드 -> `gh release create`로 설치 파일, blockmap, latest.yml을 한 번에 올림
+- GitHub Actions(`.github/workflows/release.yml`): `v*` 태그 push 또는 수동 실행. windows-latest, Node 22 -> `npm ci` -> 태그와 package.json 버전이 같은지 확인 -> 테스트 세 개 -> `electron-builder --publish never`로 빌드 -> `gh release create`로 설치 파일, blockmap, latest.yml을 한 번에 올림
 - electron-builder의 GitHub 올리기(`--publish always`)는 같은 태그로 릴리스를 두 개 만들어 파일이 나뉘어 올라갔다 (v1.3.0, v1.3.1. blockmap만 든 중복은 지웠다). 그래서 올리기는 gh로 한다. package.json의 `build.publish`는 앱 안의 app-update.yml을 만들려고 남겨 둔다
 - 자동 업데이트(main.js, 설치한 앱에서만): 창 로드 10초 뒤, 이후 6시간마다 확인. 받아 두면 렌더러에 `update-ready` -> 팝업(지금 다시 시작 / 나중에). 시작 화면에서는 게임에 들어간 뒤 묻는다. 지금이면 종료 절차(저장, 사용권 반납) 뒤 `quitAndInstall`. 나중에면 앱을 끌 때 설치
 - 릴리스 이력: v1.3.0(첫 릴리스), v1.3.1(자동 업데이트 확인용, 코드 변경 없음). 설치와 v1.3.0 -> v1.3.1 자동 업데이트를 실제로 확인했다
@@ -186,6 +186,7 @@ grant select, insert, update on public.saves to authenticated;
 ## 10. 테스트
 
 - `tests/counting.test.js`: 키 입력 문자열로 글자 수 확인 (안녕하세요 5, ㅇ x 11 2, ㅋㅋㅋㅋㅋ 2, 각각각 2, 사랑<< 2, hello 5/3, ===== 2, 2026 4, 100000 5, 혼합 입력 등). 실패 시 exit 1
+- `tests/messages.test.js`: 메시지 조건 확인 (게임 진행, 새벽, 주말, 돌아온 날, 함께한 날, 크리스마스와 새해). 가짜 시계를 쓰고 시간대를 서울로 고정
 - `tests/cloud.test.js`: Supabase 클라이언트를 가짜 DB로 바꿔(`Module._load` 가로채기) 두 기기 시나리오 14개 확인 (첫 업로드, 진행 push, blocked, 이어 하기, 넘어간 것 감지, 종료 시 반납, 충돌, 오프라인 복구, 오래된 기기가 덮지 않음, 충돌 중 껐다 켜기, 응답만 잃은 저장, 저장이 사라진 경우, 시계가 느린 기기, 로그아웃). Date.now도 가짜 시계를 쓰므로 코드에서는 `new Date()` 대신 `new Date(Date.now())`를 쓴다
 
 ## 11. 남은 할 일

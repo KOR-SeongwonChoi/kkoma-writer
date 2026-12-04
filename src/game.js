@@ -453,17 +453,31 @@ function checkProgression() {
     S.rankIndex = idx;
     showPopup(`<h3>새 칭호</h3><div class="body"><span class="big">${RANKS[idx].name}</span><br><br>명성 ${fmtNum(S.fame)}을 넘겼어요.</div>`);
   }
+  // 시작 화면에서는 받지 않는다 (클라우드와 맞추기 전에 저장을 바꾸지 않게). 게임에 들어가면 바로 확인한다
+  if (startPhase !== 'game' || onHold()) return;
+  // 새 메시지는 한 번에 하나만 받는다. 조건을 여럿 넘겼으면 1분마다 하나씩 온다
   for (const m of MESSAGES) {
     if (!S.seenMessages.includes(m.id) && m.when(S)) {
       S.seenMessages.push(m.id);
       S.inbox.unshift({ id: m.id, from: m.from, text: m.text, at: Date.now(), read: false });
       beep('mail');
+      markDirty();
       if (m.id === 'start') {
         showPopup(`<h3>메시지가 왔어요</h3><div class="from">보낸 사람: ${m.from}</div><div class="body">${m.text}</div>`);
         S.inbox[0].read = true;
       }
+      renderStatus();
+      if (settings.expanded && tab === 'records') renderTab();
+      break;
     }
   }
+}
+// 시간과 날, 장소와 옷 구매처럼 따로 확인하지 않는 조건을 1분마다 본다
+let lastMessageCheck = 0;
+function checkMessagesNow(now) {
+  if (now - lastMessageCheck < 60 * 1000 || onHold() || startPhase !== 'game') return;
+  lastMessageCheck = now;
+  checkProgression();
 }
 
 // ---------- 포모도로 ----------
@@ -1453,6 +1467,7 @@ function tick() {
     }
   }
   if (!held) pomoTick(now);
+  checkMessagesNow(now);
 
   // 산책 끝
   const walking = held ? lastWalkState : S.walk.until > now;

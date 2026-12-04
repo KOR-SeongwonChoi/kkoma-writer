@@ -34,6 +34,7 @@ jobs:
           fi
 
       - run: node tests/counting.test.js
+      - run: node tests/messages.test.js
       - run: node tests/cloud.test.js
 
       # electron-builder의 GitHub 올리기는 같은 태그로 릴리스를 두 개 만든 적이 있어서 (v1.3.0, v1.3.1)
