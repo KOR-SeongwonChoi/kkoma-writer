@@ -1267,7 +1267,7 @@ function enterGame() {
 let pendingUpdate = null;
 function showUpdate(version) {
   pendingUpdate = null;
-  showPopup(`<h3>새 버전이 준비됐어요</h3><div class="body">꼬마 작가 v${esc(version)}을 받아 뒀어요.<br><br>지금 다시 시작하면 바로 설치돼요. 나중에를 고르면 앱을 끌 때 설치돼요.</div>`, {
+  showPopup(`<h3>새 버전이 준비됐어요</h3><div class="body">꼬마 작가 v${esc(version)}을 받아 뒀어요.<br><br>지금 다시 시작하면 설치 창이 뜨고, 1분쯤 뒤 새 버전으로 다시 켜져요. 나중에를 고르면 앱을 끌 때 설치돼요.</div>`, {
     buttons: [
       { label: '나중에', light: true },
       { label: '지금 다시 시작', onClick: () => api.installUpdate() },

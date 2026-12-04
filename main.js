@@ -410,7 +410,8 @@ function startUpdater() {
 }
 ipcMain.on('install-update', () => {
   if (!updater) return;
-  shutdown(() => updater.quitAndInstall(true, true));
+  // 조용히 설치하면 1분 가까이 화면에 아무것도 없어 꺼진 것처럼 보여서, 설치 진행 창을 보여 준다
+  shutdown(() => updater.quitAndInstall(false, true));
 });
 
 // ---------- 시작 ----------
